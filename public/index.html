@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Football Team Division</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+    .container {
+      width: 100%;
+      max-width: 480px;
+    }
+    .card {
+      background: #1e293b;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+    }
+    h1, h2, h3 { margin-top: 0; }
+    h1 { font-size: 1.5rem; text-align: center; }
+    .subtitle { text-align: center; color: #94a3b8; margin-bottom: 20px; font-size: 0.95rem; }
+    button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 10px;
+      transition: transform 0.05s ease, opacity 0.2s ease;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: #22c55e; color: #052e16; }
+    .btn-secondary { background: #3b82f6; color: #eff6ff; }
+    .btn-warning { background: #f59e0b; color: #451a03; }
+    .btn-danger { background: #ef4444; color: #fef2f2; }
+    .btn-ghost { background: #334155; color: #f8fafc; }
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 1rem;
+      margin-bottom: 12px;
+    }
+    label { display: block; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 4px; }
+    .row { display: flex; gap: 10px; }
+    .row > div { flex: 1; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-right: 6px;
+      margin-bottom: 6px;
+    }
+    .badge-on { background: #14532d; color: #86efac; }
+    .badge-off { background: #7f1d1d; color: #fca5a5; }
+    .error { color: #fca5a5; background: #450a0a; padding: 10px; border-radius: 8px; margin-bottom: 12px; font-size: 0.9rem; }
+    .player-list { list-style: none; padding: 0; margin: 0; }
+    .player-list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-bottom: 1px solid #334155;
+      font-size: 0.95rem;
+    }
+    .team-card {
+      border-left: 6px solid #3b82f6;
+      background: #0f172a;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .gk { color: #fbbf24; font-weight: 700; }
+    .hidden { display: none; }
+    .your-assignment {
+      background: #0f172a;
+      border: 2px solid #22c55e;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- OPENING SCREEN -->
+    <div id="view-home" class="card">
+      <h1>Football Team Division</h1>
+      <p class="subtitle">Tap your role to get started</p>
+      <button class="btn-primary" onclick="openPlayerView()">Player</button>
+      <button class="btn-secondary" onclick="openAdminLogin()">Admin</button>
+    </div>
+
+    <!-- PLAYER VIEW -->
+    <div id="view-player" class="card hidden">
+      <button class="btn-ghost" onclick="goHome()">← Back</button>
+      <h2>Player Area</h2>
+      <div id="player-error" class="error hidden"></div>
+      <div id="player-content"></div>
+    </div>
+
+    <!-- ADMIN LOGIN VIEW -->
+    <div id="view-admin-login" class="card hidden">
+      <button class="btn-ghost" onclick="goHome()">← Back</button>
+      <h2>Admin Login</h2>
+      <div id="admin-login-error" class="error hidden"></div>
+      <label for="admin-password">Password</label>
+      <input id="admin-password" type="password" placeholder="Enter Admin password" />
+      <button class="btn-secondary" onclick="adminLogin()">Log In</button>
+    </div>
+
+    <!-- ADMIN DASHBOARD VIEW -->
+    <div id="view-admin" class="card hidden">
+      <div class="row" style="align-items: center; margin-bottom: 10px;">
+        <h2 style="margin:0;">Admin Dashboard</h2>
+        <button class="btn-ghost" style="width:auto; padding:8px 12px; margin:0;" onclick="adminLogout()">Log Out</button>
+      </div>
+      <div id="admin-error" class="error hidden"></div>
+      <div id="admin-badges" style="margin-bottom: 12px;"></div>
+
+      <h3>4 Main Controls</h3>
+      <button id="btn-toggle-section" class="btn-ghost" onclick="togglePlayerSection()"></button>
+      <button id="btn-toggle-reg" class="btn-ghost" onclick="toggleRegistration()"></button>
+      <button id="btn-ready" class="btn-primary" onclick="triggerReady()">READY (Divide Teams)</button>
+      <button class="btn-danger" onclick="triggerCompleteOff()">Complete OFF / Log Out All Players</button>
+
+      <hr style="border-color:#334155; margin: 16px 0;" />
+
+      <h3>Join as Admin Player</h3>
+      <div class="row">
+        <div><input id="admin-player-name" type="text" placeholder="Your name (Admin)" style="margin:0;" /></div>
+        <div style="flex:0 0 110px;"><button class="btn-secondary" style="margin:0; padding:12px;" onclick="joinAsAdminPlayer()">Join</button></div>
+      </div>
+
+      <hr style="border-color:#334155; margin: 16px 0;" />
+
+      <h3>Game Settings</h3>
+      <div class="row">
+        <div>
+          <label>Teams</label>
+          <input id="set-team-count" type="number" min="2" max="10" />
+        </div>
+        <div>
+          <label>Initial / Team</label>
+          <input id="set-capacity" type="number" min="1" max="30" />
+        </div>
+        <div>
+          <label>GK #</label>
+          <input id="set-gk-num" type="number" min="0" max="99" />
+        </div>
+      </div>
+      <label>Team Colors (comma separated)</label>
+      <input id="set-colors" type="text" placeholder="Blue, Red, Green" />
+      <button class="btn-ghost" onclick="saveSettings()">Save Settings</button>
+
+      <hr style="border-color:#334155; margin: 16px 0;" />
+
+      <h3 id="admin-player-count">Players (0)</h3>
+      <ul id="admin-player-list" class="player-list"></ul>
+      <div id="admin-teams" style="margin-top: 16px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const PLAYER_TOKEN_KEY = 'ftd_player_token';
+    const PLAYER_EPOCH_KEY = 'ftd_player_epoch';
+    const ADMIN_TOKEN_KEY = 'ftd_admin_token';
+
+    let currentView = 'home';
+    let adminState = null;
+
+    // Live updates via Server-Sent Events
+    const evtSource = new EventSource('/api/events');
+    evtSource.onmessage = () => {
+      if (currentView === 'player') loadPlayerStatus();
+      if (currentView === 'admin') loadAdminState();
+    };
+
+    function showView(viewName) {
+      currentView = viewName;
+      ['view-home', 'view-player', 'view-admin-login', 'view-admin'].forEach((id) => {
+        document.getElementById(id).classList.toggle('hidden', id !== `view-${viewName}`);
+      });
+    }
+
+    function goHome() {
+      showView('home');
+    }
+
+    function showError(elementId, msg) {
+      const el = document.getElementById(elementId);
+      if (!msg) {
+        el.classList.add('hidden');
+        el.textContent = '';
+      } else {
+        el.classList.remove('hidden');
+        el.textContent = msg;
+      }
+    }
+
+    // --- PLAYER FLOW ---
+    function openPlayerView() {
+      showView('player');
+      loadPlayerStatus();
+    }
+
+    async function loadPlayerStatus() {
+      showError('player-error', '');
+      const token = localStorage.getItem(PLAYER_TOKEN_KEY) || '';
+      const epoch = localStorage.getItem(PLAYER_EPOCH_KEY) || '';
+      const res = await fetch(`/api/status?token=${encodeURIComponent(token)}&epoch=${encodeURIComponent(epoch)}`);
+      const data = await res.json();
+
+      // If Admin ran Complete OFF, clear old device lock
+      if (epoch && Number(epoch) !== data.sessionEpoch) {
+        localStorage.removeItem(PLAYER_TOKEN_KEY);
+        localStorage.removeItem(PLAYER_EPOCH_KEY);
+      }
+
+      const container = document.getElementById('player-content');
+
+      if (!data.playerSectionOn) {
+        container.innerHTML = `<div style="text-align:center; padding: 30px 10px;">
+          <h3>Not time for play.</h3>
+          <p style="color:#94a3b8;">Please wait for the Admin to turn the Player Section ON.</p>
+        </div>`;
+        return;
+      }
+
+      if (data.teamsReady) {
+        let html = '';
+        if (data.you) {
+          html += `<div class="your-assignment">
+            <div style="color:#94a3b8; font-size:0.9rem;">Your Team</div>
+            <h2 style="margin:6px 0;">${data.you.teamColor}</h2>
+            <div style="font-size:1.3rem; font-weight:700;">#${data.you.number} ${data.you.isGoalkeeper ? '🧤 (GK)' : ''}</div>
+          </div>`;
+        }
+        html += renderTeamsHtml(data.teams);
+        container.innerHTML = html;
+        return;
+      }
+
+      if (data.you) {
+        container.innerHTML = `<div style="text-align:center; padding: 20px 10px;">
+          <h3>You're registered, ${escapeHtml(data.you.name)}!</h3>
+          <p style="color:#94a3b8;">This device is locked to your spot. Keep this page open — teams will appear here automatically when the Admin hits READY.</p>
+          <p style="margin-top:16px;"><strong>Total registered players:</strong> ${data.totalPlayers}</p>
+        </div>`;
+        return;
+      }
+
+      if (!data.registrationOpen) {
+        container.innerHTML = `<div style="text-align:center; padding: 30px 10px;">
+          <h3>Registration is closed.</h3>
+          <p style="color:#94a3b8;">Waiting for teams to be divided...</p>
+        </div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <p style="color:#94a3b8; font-size:0.95rem;">Enter your name to join the match. (${data.totalPlayers} registered so far)</p>
+        <label for="player-name-input">Your Name</label>
+        <input id="player-name-input" type="text" placeholder="e.g. Alex" maxlength="40" />
+        <button class="btn-primary" onclick="registerPlayer()">Join Match</button>
+      `;
+    }
+
+    async function registerPlayer() {
+      const nameInput = document.getElementById('player-name-input');
+      const name = nameInput ? nameInput.value.trim() : '';
+      if (!name) return showError('player-error', 'Please enter your name.');
+
+      const res = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          token: localStorage.getItem(PLAYER_TOKEN_KEY) || '',
+          epoch: localStorage.getItem(PLAYER_EPOCH_KEY) || '',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) return showError('player-error', data.error || 'Registration failed.');
+
+      localStorage.setItem(PLAYER_TOKEN_KEY, data.token);
+      localStorage.setItem(PLAYER_EPOCH_KEY, String(data.epoch));
+      loadPlayerStatus();
+    }
+
+    // --- ADMIN FLOW ---
+    function openAdminLogin() {
+      if (localStorage.getItem(ADMIN_TOKEN_KEY)) {
+        showView('admin');
+        loadAdminState();
+      } else {
+        showView('admin-login');
+      }
+    }
+
+    async function adminLogin() {
+      showError('admin-login-error', '');
+      const password = document.getElementById('admin-password').value;
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
+      });
+      const data = await res.json();
+      if (!res.ok) return showError('admin-login-error', data.error || 'Login failed.');
+
+      localStorage.setItem(ADMIN_TOKEN_KEY, data.token);
+      document.getElementById('admin-password').value = '';
+      showView('admin');
+      loadAdminState();
+    }
+
+    function adminLogout() {
+      localStorage.removeItem(ADMIN_TOKEN_KEY);
+      goHome();
+    }
+
+    async function adminFetch(url, options = {}) {
+      const token = localStorage.getItem(ADMIN_TOKEN_KEY) || '';
+      const res = await fetch(url, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          ...(options.headers || {}),
+        },
+      });
+      if (res.status === 401) {
+        localStorage.removeItem(ADMIN_TOKEN_KEY);
+        showView('admin-login');
+        throw new Error('Session expired. Please log in again.');
+      }
+      return res;
+    }
+
+    async function loadAdminState() {
+      try {
+        showError('admin-error', '');
+        const res = await adminFetch('/api/admin/state');
+        adminState = await res.json();
+
+        document.getElementById('admin-badges').innerHTML = `
+          <span class="badge ${adminState.playerSectionOn ? 'badge-on' : 'badge-off'}">Player Section: ${adminState.playerSectionOn ? 'ON' : 'OFF'}</span>
+          <span class="badge ${adminState.registrationOpen ? 'badge-on' : 'badge-off'}">Registration: ${adminState.registrationOpen ? 'OPEN' : 'CLOSED'}</span>
+          <span class="badge ${adminState.teamsReady ? 'badge-on' : 'badge-off'}">Teams: ${adminState.teamsReady ? 'READY' : 'WAITING'}</span>
+        `;
+
+        document.getElementById('btn-toggle-section').textContent = adminState.playerSectionOn
+          ? 'Turn Player Section OFF'
+          : 'Turn Player Section ON';
+        document.getElementById('btn-toggle-reg').textContent = adminState.registrationOpen
+          ? 'Close Registration'
+          : 'Open Registration';
+        document.getElementById('btn-ready').disabled = adminState.teamsReady;
+
+        document.getElementById('set-team-count').value = adminState.settings.teamCount;
+        document.getElementById('set-capacity').value = adminState.settings.capacityPerTeam;
+        document.getElementById('set-gk-num').value = adminState.settings.goalkeeperNumber;
+        document.getElementById('set-colors').value = adminState.settings.teamColors.join(', ');
+
+        document.getElementById('admin-player-count').textContent = `Players (${adminState.players.length})`;
+        document.getElementById('admin-player-list').innerHTML = adminState.players
+          .map(
+            (p) => `<li>
+              <span>${escapeHtml(p.name)} ${p.isAdmin ? '<small style="color:#60a5fa;">(Admin)</small>' : ''}</span>
+              <span>${p.teamColor ? `${escapeHtml(p.teamColor)} #${p.number} ${p.isGoalkeeper ? 'GK' : ''}` : 'Waiting'}</span>
+            </li>`
+          )
+          .join('');
+
+        document.getElementById('admin-teams').innerHTML = adminState.teamsReady
+          ? `<h3>Team Results</h3>${renderTeamsHtml(adminState.teams)}`
+          : '';
+      } catch (err) {
+        showError('admin-error', err.message);
+      }
+    }
+
+    async function togglePlayerSection() {
+      await adminFetch('/api/admin/toggle-player-section', {
+        method: 'POST',
+        body: JSON.stringify({ on: !adminState.playerSectionOn }),
+      });
+      loadAdminState();
+    }
+
+    async function toggleRegistration() {
+      await adminFetch('/api/admin/toggle-registration', {
+        method: 'POST',
+        body: JSON.stringify({ open: !adminState.registrationOpen }),
+      });
+      loadAdminState();
+    }
+
+    async function joinAsAdminPlayer() {
+      const name = document.getElementById('admin-player-name').value.trim();
+      if (!name) return showError('admin-error', 'Enter your name first.');
+      const res = await adminFetch('/api/admin/join-as-player', {
+        method: 'POST',
+        body: JSON.stringify({ name }),
+      });
+      if (!res.ok) {
+        const d = await res.json();
+        return showError('admin-error', d.error);
+      }
+      document.getElementById('admin-player-name').value = '';
+      loadAdminState();
+    }
+
+    async function saveSettings() {
+      const teamCount = Number(document.getElementById('set-team-count').value);
+      const capacityPerTeam = Number(document.getElementById('set-capacity').value);
+      const goalkeeperNumber = Number(document.getElementById('set-gk-num').value);
+      const teamColors = document.getElementById('set-colors').value.split(',').map((c) => c.trim()).filter(Boolean);
+
+      const res = await adminFetch('/api/admin/settings', {
+        method: 'POST',
+        body: JSON.stringify({ teamCount, capacityPerTeam, goalkeeperNumber, teamColors }),
+      });
+      if (!res.ok) {
+        const d = await res.json();
+        return showError('admin-error', d.error);
+      }
+      loadAdminState();
+    }
+
+    async function triggerReady() {
+      if (!confirm('Lock registration and randomly divide all players into teams now?')) return;
+      const res = await adminFetch('/api/admin/ready', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) return showError('admin-error', data.error);
+      loadAdminState();
+    }
+
+    async function triggerCompleteOff() {
+      if (!confirm('This will turn OFF the Player Section, clear ALL registrations, and log out all phones. Continue?')) return;
+      await adminFetch('/api/admin/complete-off', { method: 'POST' });
+      loadAdminState();
+    }
+
+    function renderTeamsHtml(teams) {
+      return teams
+        .map(
+          (t) => `<div class="team-card" style="border-left-color:${colorHex(t.color)};">
+            <h4 style="margin:0 0 8px 0;">${escapeHtml(t.color)} (${t.members.length})</h4>
+            <ul class="player-list">
+              ${t.members
+                .map(
+                  (m) => `<li>
+                    <span>#${m.number} ${escapeHtml(m.name)} ${m.isAdmin ? '<small style="color:#60a5fa;">(Admin)</small>' : ''}</span>
+                    <span class="${m.isGoalkeeper ? 'gk' : ''}">${m.isGoalkeeper ? '🧤 GK' : ''}</span>
+                  </li>`
+                )
+                .join('')}
+            </ul>
+          </div>`
+        )
+        .join('');
+    }
+
+    function colorHex(name) {
+      const lower = String(name).toLowerCase();
+      if (lower.includes('blue')) return '#3b82f6';
+      if (lower.includes('red')) return '#ef4444';
+      if (lower.includes('green')) return '#22c55e';
+      if (lower.includes('yellow')) return '#eab308';
+      if (lower.includes('orange')) return '#f97316';
+      if (lower.includes('purple')) return '#a855f7';
+      return '#64748b';
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
